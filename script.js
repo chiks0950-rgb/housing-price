@@ -1,4 +1,5 @@
-const API_URL = " https://housing-price-f7fc.onrender.com";
+
+const API_URL = "https://housing-price-f7fc.onrender.com";
 
 
 async function loadLocations() {
@@ -12,11 +13,9 @@ async function loadLocations() {
         );
 
         if (!response.ok) {
-
             throw new Error(
                 "Locations load nahi ho rahi hain"
             );
-
         }
 
         const locations = await response.json();
@@ -30,7 +29,6 @@ async function loadLocations() {
                 document.createElement("option");
 
             option.value = location;
-
             option.textContent = location;
 
             select.appendChild(option);
@@ -79,8 +77,6 @@ async function predictHouse() {
         );
 
 
-    // Location validation
-
     if (!location) {
 
         showError(
@@ -90,8 +86,6 @@ async function predictHouse() {
         return;
     }
 
-
-    // Area validation
 
     if (
         !Number.isFinite(total_sqft) ||
@@ -116,8 +110,6 @@ async function predictHouse() {
     }
 
 
-    // BHK validation
-
     if (
         !Number.isInteger(bhk) ||
         bhk < 1
@@ -130,8 +122,6 @@ async function predictHouse() {
         return;
     }
 
-
-    // Bathroom validation
 
     if (
         !Number.isInteger(bath) ||
@@ -146,8 +136,6 @@ async function predictHouse() {
     }
 
 
-    // Balcony validation
-
     if (
         !Number.isInteger(balcony) ||
         balcony < 0 ||
@@ -161,8 +149,6 @@ async function predictHouse() {
         return;
     }
 
-
-    // Minimum area according to BHK
 
     const minimumSqft = {
 
@@ -205,8 +191,6 @@ async function predictHouse() {
     }
 
 
-    // Maximum bathrooms according to BHK
-
     const maximumBath = {
 
         1: 2,
@@ -239,97 +223,70 @@ async function predictHouse() {
 
 
     hideError();
-
     showLoading();
 
 
     try {
 
-        const response =
-            await fetch(
-                `${API_URL}/predict`,
-                {
+        const response = await fetch(
+            `${API_URL}/predict`,
+            {
 
-                    method: "POST",
+                method: "POST",
 
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-                    body: JSON.stringify({
+                body: JSON.stringify({
 
-                        location: location,
+                    location: location,
+                    total_sqft: total_sqft,
+                    bath: bath,
+                    balcony: balcony,
+                    bhk: bhk
 
-                        total_sqft: total_sqft,
+                })
 
-                        bath: bath,
-
-                        balcony: balcony,
-
-                        bhk: bhk
-
-                    })
-
-                }
-            );
+            }
+        );
 
 
-        const data =
-            await response.json();
+        const data = await response.json();
 
-
-        // Backend error
 
         if (!response.ok) {
 
-            let message =
-                "Prediction failed.";
+            let message = "Prediction failed.";
 
+            if (Array.isArray(data.detail)) {
 
-            if (
-                Array.isArray(data.detail)
-            ) {
+                message = data.detail
+                    .map(error => error.msg)
+                    .join(", ");
 
-                message =
-                    data.detail
-                        .map(error => error.msg)
-                        .join(", ");
+            } else if (data.detail) {
 
-            }
-
-            else if (
-                data.detail
-            ) {
-
-                message =
-                    data.detail;
+                message = data.detail;
 
             }
-
 
             throw new Error(message);
 
         }
 
 
-        // Prediction successful
-
         displayResult(data);
 
     }
 
-
     catch (error) {
 
-        showError(
-            error.message
-        );
+        showError(error.message);
 
         console.error(error);
 
     }
-
 
     finally {
 
@@ -345,55 +302,22 @@ function displayResult(data) {
     const result =
         document.getElementById("result");
 
-
     result.classList.remove("hidden");
-
 
     const prices =
         data.predicted_prices;
 
-
     document.getElementById(
         "mainPrice"
     ).textContent =
-        formatPrice(
-            prices["2026"]
-        );
-
+        formatPrice(prices["2026"]);
 
     document.getElementById(
         "selectedLocation"
     ).textContent =
         data.location;
 
-
-    displayPrices(
-        prices
-    );
-
-
-    displayFacilities(
-        data.nearby
-    );
-
-
-    document.getElementById(
-        "displayName"
-    ).textContent =
-        data.coordinates.display_name;
-
-
-    document.getElementById(
-        "latitude"
-    ).textContent =
-        `Latitude: ${data.coordinates.latitude}`;
-
-
-    document.getElementById(
-        "longitude"
-    ).textContent =
-        `Longitude: ${data.coordinates.longitude}`;
-
+    displayPrices(prices);
 
     result.scrollIntoView({
         behavior: "smooth"
@@ -407,9 +331,7 @@ function displayPrices(prices) {
     const container =
         document.getElementById("priceCards");
 
-
     container.innerHTML = "";
-
 
     Object.entries(prices).forEach(
         ([year, price]) => {
@@ -417,10 +339,7 @@ function displayPrices(prices) {
             const card =
                 document.createElement("div");
 
-
-            card.className =
-                "price-year";
-
+            card.className = "price-year";
 
             card.innerHTML = `
 
@@ -434,107 +353,10 @@ function displayPrices(prices) {
 
             `;
 
-
             container.appendChild(card);
 
         }
     );
-
-}
-
-
-function displayFacilities(nearby) {
-
-    displayPlaces(
-        "hospitals",
-        nearby.hospitals
-    );
-
-
-    displayPlaces(
-        "schools",
-        nearby.schools
-    );
-
-
-    displayPlaces(
-        "malls",
-        nearby.malls
-    );
-
-
-    displayPlaces(
-        "police",
-        nearby.police_stations
-    );
-
-}
-
-
-function displayPlaces(elementId, places) {
-
-    const container =
-        document.getElementById(elementId);
-
-
-    container.innerHTML = "";
-
-
-    if (
-        !places ||
-        places.length === 0
-    ) {
-
-        container.innerHTML = `
-            <div class="place">
-                <span class="place-name">
-                    No named place found nearby
-                </span>
-            </div>
-        `;
-
-        return;
-
-    }
-
-
-    places.forEach(place => {
-
-        const div =
-            document.createElement("div");
-
-
-        div.className = "place";
-
-
-        div.innerHTML = `
-
-            <div>
-
-                <div class="place-name">
-                    ${escapeHtml(place.name)}
-                </div>
-
-                <a
-                    href="${place.map_url}"
-                    target="_blank"
-                    class="map-link"
-                >
-                    View on Map
-                </a>
-
-            </div>
-
-            <span class="distance">
-                ${place.distance_km} km
-            </span>
-
-        `;
-
-
-        container.appendChild(div);
-
-    });
 
 }
 
@@ -547,22 +369,7 @@ function formatPrice(price) {
 
     }
 
-
     return `₹${price.toFixed(2)} Lakh`;
-
-}
-
-
-function escapeHtml(text) {
-
-    const div =
-        document.createElement("div");
-
-
-    div.textContent = text;
-
-
-    return div.innerHTML;
 
 }
 
@@ -572,7 +379,6 @@ function showLoading() {
     document
         .getElementById("loading")
         .classList.remove("hidden");
-
 
     document
         .getElementById("predictBtn")
@@ -587,7 +393,6 @@ function hideLoading() {
         .getElementById("loading")
         .classList.add("hidden");
 
-
     document
         .getElementById("predictBtn")
         .disabled = false;
@@ -600,10 +405,7 @@ function showError(message) {
     const error =
         document.getElementById("error");
 
-
-    error.textContent =
-        message;
-
+    error.textContent = message;
 
     error.classList.remove("hidden");
 
